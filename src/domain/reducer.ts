@@ -449,6 +449,8 @@ function apply(s: AppState, a: Action): void {
         fail('The pick window must be at least 1.');
       }
       if (p.adminPin != null && !/^\d{0,8}$/.test(p.adminPin)) fail('The PIN must be up to 8 digits.');
+      if (p.autoPick && !['random', 'balanced'].includes(p.autoPick.method)) fail('Auto-pick can be Random or Balanced.');
+      if (p.autoPick?.until !== undefined && p.autoPick.until <= p.autoPick.from) fail('Auto-pick must run for some time.');
       if (p.scoring) {
         const { pointsToWin, winBy, cap } = p.scoring;
         if (pointsToWin < 1 || winBy < 1 || (cap !== 0 && cap < pointsToWin)) fail('Those scoring rules do not make sense.');

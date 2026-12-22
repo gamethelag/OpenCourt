@@ -392,9 +392,11 @@ function GroupCard({ t, groupId, onResult }: { t: T; groupId: string; onResult: 
   const group = t.groups!.find((g) => g.id === groupId)!;
   const table = standings(t, groupId);
   const ms = t.matches.filter((m) => m.groupId === groupId);
-  const current = Math.max(0, ...ms.map((m) => m.round));
-  // Only matches still to play in the current round; the standings tell the rest.
-  const live = ms.filter((m) => m.round === current && !m.bye && m.status !== 'done');
+  // The current round is the earliest with a match still to play (round robins are drawn in full up front).
+  const unfinished = ms.filter((m) => !m.bye && m.status !== 'done');
+  const current = unfinished.length ? Math.min(...unfinished.map((m) => m.round)) : Math.max(0, ...ms.map((m) => m.round));
+  // Matches still to play in the current round, plus any later ones already on court; the standings tell the rest.
+  const live = unfinished.filter((m) => m.round === current || m.status === 'playing');
   return (
     <section className="group-card">
       <h2>

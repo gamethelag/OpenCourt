@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { nameOf, Segmented, TeamNames } from '../components/controls';
+import { nameOf, Segmented, TeamNames, InfoTip } from '../components/controls';
 import { Modal } from '../components/Modal';
-import { computeRatings } from '../domain/elo';
+import { computeRatings, SETTLED_GAMES } from '../domain/elo';
 import { computeStats, gamesForMember, rankPlayers, topCounts } from '../domain/stats';
 import type { Game, Id } from '../domain/types';
 import { useData } from '../hooks/hooks';
@@ -61,7 +61,26 @@ export function Stats() {
             <tr>
               <th>#</th>
               <th>Player</th>
-              {showRatings && <th>Rating</th>}
+              {showRatings && (
+                <th>
+                  Rating{' '}
+                  <InfoTip label="How ratings work">
+                    <strong>How the rating works (Elo)</strong>
+                    <span>Everyone starts at 1000, or 100 more or less for each skill level above or below 3.</span>
+                    <span>
+                      After every game the winners gain points and the losers lose the same number. Beating a stronger pair earns
+                      more than beating a weaker one.
+                    </span>
+                    <span className="info-tip-eg">
+                      Two even pairs: the winners gain <b>16</b>.<br />
+                      A 1100 pair beats a 900 pair: <b>+8</b> (expected).<br />
+                      The 900 pair wins instead: <b>+24</b> (an upset).
+                    </span>
+                    <span>In doubles a pair counts as the average of its two players, and both partners move by the same amount.</span>
+                    <span>Only who won counts, not the score. A rating settles after about {SETTLED_GAMES} games.</span>
+                  </InfoTip>
+                </th>
+              )}
               <th>Played</th>
               {resultsOn && (
                 <>

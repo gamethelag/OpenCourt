@@ -113,7 +113,8 @@ await page.evaluate(() => {
 await go('board');
 await shot('reserved', '.court.reserved');
 
-// Admin pages
+// Admin pages (auto-pick on, so Club settings shows its controls)
+await page.evaluate(() => window.__oc.actions.updateSettings({ autoPick: { method: 'balanced', from: Date.now(), until: Date.now() + 3600_000 } }));
 await go('admin');
 for (const [tab, name] of [['Members', 'admin-members'], ['Courts', 'admin-courts'], ['Club settings', 'admin-settings'], ['Attendance', 'admin-attendance']]) {
   await click(tab, '.segmented');
@@ -123,6 +124,7 @@ for (const [tab, name] of [['Members', 'admin-members'], ['Courts', 'admin-court
 // Tournament: a group stage part-way through
 await page.evaluate(() => {
   const { store, actions } = window.__oc;
+  actions.updateSettings({ autoPick: undefined });
   const d = store.getState().data;
   for (const g of d.games.filter((x) => x.status === 'playing' || x.status === 'waiting')) actions.cancelGame(g.id);
   actions.releaseCourt();
@@ -141,6 +143,8 @@ await page.evaluate(() => {
 });
 await go('tournament');
 await shot('tournament-groups');
+await click('Match order', '.segmented');
+await shot('tournament-order');
 await click('Knockout', '.segmented');
 await shot('tournament-knockout');
 

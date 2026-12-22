@@ -17,7 +17,7 @@ let unlocked = false;
 
 export function Admin() {
   const data = useData();
-  const [tab, setTab] = useState<Tab>('members');
+  const [tab, setTab] = useState<Tab>('settings');
   const [, rerender] = useState(0);
   const locked = !!data.settings.adminPin && !unlocked;
 
@@ -48,10 +48,10 @@ export function Admin() {
             value={tab}
             onChange={setTab}
             options={[
-              { value: 'members', label: 'Members' },
-              { value: 'attendance', label: 'Attendance' },
               { value: 'settings', label: 'Club settings' },
               { value: 'courts', label: 'Courts' },
+              { value: 'members', label: 'Members' },
+              { value: 'attendance', label: 'Attendance' },
               { value: 'data', label: 'Club night & data' },
             ]}
           />

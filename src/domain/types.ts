@@ -115,6 +115,13 @@ export interface ScoringRules {
   strict: boolean;
 }
 
+export interface AutoPick {
+  method: 'random' | 'balanced';
+  from: number;
+  /** When it switches itself off; absent = until an admin turns it off. */
+  until?: number;
+}
+
 export interface Settings {
   gameMode: GameMode;
   /** Format: singles or doubles. Only used when singles are allowed. */
@@ -144,6 +151,11 @@ export interface Settings {
     maxWaiting: number;
   };
   autoBalance: boolean;
+  /**
+   * Auto-pick: games are made automatically (Random or Balanced) whenever a court
+   * comes free, until `until` (a time) or until an admin turns it off (no `until`).
+   */
+  autoPick?: AutoPick;
   /** Default for doubles: decide pairs on court and log them with the result. */
   pairsOnCourt: boolean;
   courtRows: number;

@@ -178,6 +178,7 @@ export function SettingsAdmin() {
             checked={s.genderBalance}
             onChange={(genderBalance) => updateSettings({ genderBalance })}
           />
+          <AutoPickControl />
         </Section>
 
         <Section title="Games and Next up" intro="How games are put together and queued.">
@@ -310,5 +311,75 @@ export function SettingsAdmin() {
         </Section>
       </div>
     </div>
+  );
+}
+
+const AUTO_LENGTHS = [
+  { value: '30', label: '30 min' },
+  { value: '60', label: '1 hour' },
+  { value: '120', label: '2 hours' },
+  { value: 'open', label: 'Until stopped' },
+] as const;
+
+/** Auto-pick: games are made automatically (Random or Balanced) whenever a court comes free. */
+function AutoPickControl() {
+  const data = useData();
+  const auto = data.settings.autoPick;
+  const [method, setMethod] = useState<'random' | 'balanced'>(auto?.method ?? 'balanced');
+  const [length, setLength] = useState<(typeof AUTO_LENGTHS)[number]['value']>('open');
+  const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const start = () => {
+    const from = Date.now();
+    updateSettings({ autoPick: { method, from, until: length === 'open' ? undefined : from + Number(length) * 60_000 } });
+  };
+  return (
+    <>
+      <Toggle
+        label="Auto-pick"
+        hint={
+          auto
+            ? `On: ${auto.method === 'balanced' ? 'Balanced' : 'Random'} games ${auto.until ? `until ${clock(auto.until)}` : 'until stopped'}.`
+            : 'Games are made automatically whenever a court comes free.'
+        }
+        checked={!!auto}
+        onChange={(on) => (on ? start() : updateSettings({ autoPick: undefined }))}
+      />
+      {!auto && (
+        <Then show>
+          <div className="field">
+            <span>Games</span>
+            <Segmented
+              value={method}
+              onChange={setMethod}
+              options={[
+                { value: 'balanced', label: 'Balanced' },
+                { value: 'random', label: 'Random' },
+              ]}
+            />
+          </div>
+          <div className="field">
+            <span>For</span>
+            <Segmented value={length} onChange={setLength} options={[...AUTO_LENGTHS]} />
+          </div>
+        </Then>
+      )}
+      {auto && (
+        <Then show>
+          <div className="settings-actions">
+            {auto.until && (
+              <button className="btn" onClick={() => updateSettings({ autoPick: { ...auto, until: auto.until! + 30 * 60_000 } })}>
+                +30 min
+              </button>
+            )}
+            <button className="btn" onClick={() => updateSettings({ autoPick: { ...auto, method: auto.method === 'random' ? 'balanced' : 'random' } })}>
+              Switch to {auto.method === 'random' ? 'Balanced' : 'Random'}
+            </button>
+            <button className="btn btn-danger" onClick={() => updateSettings({ autoPick: undefined })}>
+              Stop auto-pick
+            </button>
+          </div>
+        </Then>
+      )}
+    </>
   );
 }

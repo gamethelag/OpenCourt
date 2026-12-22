@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { AppState, Game, Id } from '../domain/types';
 
 export function nameOf(data: AppState, id: Id): string {
@@ -125,6 +125,23 @@ export function TeamNames({ data, ids }: { data: AppState; ids: Id[] }) {
           <NameTag data={data} id={id} />
         </span>
       ))}
+    </span>
+  );
+}
+
+/** A small ⓘ button that shows an explanation on hover, or on tap (touchscreens have no hover). */
+export function InfoTip({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="info-tip" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button type="button" className="info-tip-btn" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)} onBlur={() => setOpen(false)}>
+        i
+      </button>
+      {open && (
+        <span className="info-tip-pop" role="tooltip">
+          {children}
+        </span>
+      )}
     </span>
   );
 }

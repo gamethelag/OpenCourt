@@ -144,3 +144,23 @@ export function repeatPartners(state: AppState, split: { teamA: Id[]; teamB: Id[
 export function repeatScore(state: AppState, players: Id[]): number {
   return recentOverlap(state, players)?.shared.length ?? 0;
 }
+
+/** Whether auto-pick is switched on at this moment. */
+export function autoPickActive(state: AppState, now: number): boolean {
+  const a = state.settings.autoPick;
+  return !!a && !!state.currentSessionId && (a.until === undefined || a.until > now);
+}
+
+/**
+ * How many games auto-pick should make right now: enough to fill every free
+ * pegboard court, plus one ready in Next up when pre-picking is on.
+ */
+export function autoPickWanted(state: AppState, now: number): number {
+  if (!autoPickActive(state, now)) return 0;
+  const busy = new Set(state.games.filter((g) => g.status === 'playing').map((g) => g.courtId));
+  const tournament = tournamentCourtIds(state);
+  const free = state.courts.filter((c) => c.enabled && !c.reservation && !tournament.has(c.id) && !busy.has(c.id)).length;
+  const waiting = state.games.filter((g) => g.status === 'waiting').length;
+  const ready = state.settings.prePick.enabled ? 1 : 0;
+  return Math.max(0, free + ready - waiting);
+}

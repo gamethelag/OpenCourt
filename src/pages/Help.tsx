@@ -70,7 +70,7 @@ const PLAYERS: Topic[] = [
   },
 ];
 
-/** For whoever runs the night. */
+/** For the committee: whoever runs the night and the admin settings. */
 const ORGANISERS: Topic[] = [
   {
     title: 'Before the first night',
@@ -105,16 +105,17 @@ const ORGANISERS: Topic[] = [
     ],
   },
   {
-    title: 'Running a tournament',
-    example: '24 players, 12 pairs: 2 groups of 6 play each other once, and the top 2 from each group go into the semi-finals. The bracket shows “Winner of Group A” until the groups finish.',
-    shot: 'tournament-knockout',
+    title: 'Auto-pick',
+    example: 'It’s 8pm and the hall is packed. Switch on Auto-pick: Balanced, for 1 hour. Every time a court frees up, the next game is made and called without anyone tapping.',
+    shot: 'admin-settings',
     wide: true,
     steps: [
-      'Admin → Club settings → “Set up a tournament”.',
-      'Choose the format (knockout, Swiss, or groups then knockout), match length, pairs and which courts it uses.',
-      'Matches are called onto their courts automatically. Results go in from the court or the Tournament page.',
+      'Admin → Club settings → Who gets picked → Auto-pick.',
+      'Choose Balanced or Random, and how long: 30 min, 1 hour, 2 hours or until stopped.',
+      'Games are made by themselves whenever a court comes free (and one waits in Next up if pre-picking is on).',
+      'The board shows “Auto-pick” instead of the pick button. Stop it, extend it or switch Random/Balanced in the same place.',
     ],
-    note: 'Other courts keep running the normal queue. Courts can be given back mid-event with “Change courts”.',
+    note: 'It switches itself off when its time is up, and only runs while the club night is open.',
   },
   {
     title: 'Records',
@@ -137,9 +138,75 @@ const ORGANISERS: Topic[] = [
   },
 ];
 
+/** Running a tournament alongside (or instead of) the pegboard. */
+const TOURNAMENT: Topic[] = [
+  {
+    title: 'Setting one up',
+    example: '24 players want a doubles event. Choose Groups + knockout, pairs “Balanced”, one game per group match and best of 3 for the final, on Courts 1–4. Courts 5 and 6 keep the pegboard going.',
+    steps: [
+      'Admin → Club settings → “Set up a tournament” (the club night must be open).',
+      'Details: a name, the format and how long each match is (1 game, best of 3 or best of 5).',
+      'Players: tick who is playing. Pairs can be Random, Balanced (strongest with weakest) or By choice.',
+      'Courts: tap the courts it uses. The rest stay on the pegboard.',
+    ],
+  },
+  {
+    title: 'Choosing a format',
+    example: 'Our club’s summer cup: 4 groups of 6 pairs play everyone in their group once, then the top 2 from each group go into the quarter-finals.',
+    steps: [
+      'Knockout: lose and you’re out. Top seeds get byes if the numbers aren’t a power of two.',
+      'Swiss: everyone plays every round, against pairs on the same score. Good for a fixed number of rounds.',
+      'Groups + knockout: round robin in groups, then the top places go into a knockout. Winners meet another group’s runner-up.',
+    ],
+  },
+  {
+    title: 'During the event',
+    example: 'Group A’s round 2 match is ready while round 1 is still finishing elsewhere, so it goes straight onto the free court instead of waiting.',
+    shot: 'tournament-groups',
+    wide: true,
+    steps: [
+      'Matches are called onto the tournament’s courts with the chime and banner, like pegboard games.',
+      'Tap “Game over” on the court or the Tournament page and enter the score. Scores matter: ties are decided on points difference.',
+      'Any match whose two pairs are free starts on the next free court, so courts are never left waiting.',
+      'The Groups tab shows each table: wins–losses, then points difference.',
+    ],
+  },
+  {
+    title: 'Match order',
+    example: 'Players check the Match order tab to see they’re “2nd in line” and won’t wander off.',
+    shot: 'tournament-order',
+    wide: true,
+    steps: [
+      'The Match order tab lists every match in the order it will be played, with scores as they come in.',
+      'See all groups side by side, or pick one group for bigger text.',
+      'Each match shows its court when live, or its place in line.',
+    ],
+  },
+  {
+    title: 'The knockout',
+    example: 'Before the groups finish, the bracket already shows “Winner of Group A v Runner-up, Group B”. The real pairs drop in as soon as the groups are done.',
+    shot: 'tournament-knockout',
+    wide: true,
+    steps: [
+      'The Knockout tab shows the bracket, with lines showing where winners go and a number for the play order.',
+      'Quarter-finals are played across the draw (QF1, QF3, QF2, QF4), so both semi-finals are ready together.',
+      'Set each round’s length at the top: 1 game, best of 3 or best of 5, until that round starts.',
+    ],
+  },
+  {
+    title: 'Courts, and ending',
+    example: 'The groups are done and only 4 knockout matches are left. Tap “Change courts” and give Courts 3 and 4 back to the pegboard.',
+    steps: [
+      '“Change courts” adds or gives back courts at any time. A match already on a court finishes there first.',
+      'Knocked-out pairs go straight back into the pegboard queue.',
+      'When the final is done, the winners are shown and everyone returns to the queue. “End tournament” stops it early.',
+    ],
+  },
+];
+
 export function Help() {
-  const [who, setWho] = useState<'players' | 'organisers'>('players');
-  const topics = who === 'players' ? PLAYERS : ORGANISERS;
+  const [who, setWho] = useState<'players' | 'committee' | 'tournament'>('players');
+  const topics = who === 'players' ? PLAYERS : who === 'committee' ? ORGANISERS : TOURNAMENT;
   return (
     <div className="page help">
       <div className="row-between">
@@ -149,7 +216,8 @@ export function Help() {
           onChange={setWho}
           options={[
             { value: 'players', label: 'Players' },
-            { value: 'organisers', label: 'Organisers' },
+            { value: 'committee', label: 'Committee / admin' },
+            { value: 'tournament', label: 'Tournament' },
           ]}
         />
       </div>

@@ -37,6 +37,20 @@ export function QueuePanel({ onPick, onCheckIn, onLeave }: { onPick: () => void;
         </div>
       </div>
 
+      {data.settings.autoPick && data.currentSessionId ? (
+        <div className="picker-card auto-pick">
+          <div className="auto-pick-head">
+            <span className="auto-pick-dot" />
+            Auto-pick · {data.settings.autoPick.method === 'balanced' ? 'Balanced' : 'Random'}
+            <span className="muted small">
+              {data.settings.autoPick.until
+                ? `until ${new Date(data.settings.autoPick.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                : 'until stopped'}
+            </span>
+          </div>
+          <div className="muted small">Games are made automatically when a court comes free. Watch for your name.</div>
+        </div>
+      ) : (
       <div className="picker-card">
         <Segmented
           value={data.settings.pickMode}
@@ -73,6 +87,7 @@ export function QueuePanel({ onPick, onCheckIn, onLeave }: { onPick: () => void;
           </div>
         )}
       </div>
+      )}
 
       <h2 className="queue-title">Queue</h2>
       {/* Two columns, read across then down (1 | 2, 3 | 4…), so the front of the queue is always on screen. */}

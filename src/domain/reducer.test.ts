@@ -519,3 +519,28 @@ describe('ending the night', () => {
     expect(Object.keys(s.presence.checkedInAt)).toEqual([]);
   });
 });
+
+describe('auto-pick', () => {
+  it('wants enough games to fill free courts, plus one in Next up with pre-picking on', async () => {
+    const { autoPickWanted } = await import('./queue');
+    let s = clubNight(30);
+    expect(autoPickWanted(s, t)).toBe(0); // off
+    s = run(s, { type: 'UPDATE_SETTINGS', patch: { autoPick: { method: 'balanced', from: t } } });
+    expect(autoPickWanted(s, t)).toBe(7); // 6 free courts + 1 ready
+    for (let i = 0; i < 7; i++) s = pickNext(s, `g${i}`);
+    expect(autoPickWanted(s, t)).toBe(0);
+    s = run(s, { type: 'UPDATE_SETTINGS', patch: { prePick: { enabled: false, maxWaiting: 3 } } });
+    expect(autoPickWanted(s, t)).toBe(0); // already one waiting, nothing free
+  });
+
+  it('stops wanting games once its time is up, and only during a club night', async () => {
+    const { autoPickActive } = await import('./queue');
+    let s = clubNight(8);
+    s = run(s, { type: 'UPDATE_SETTINGS', patch: { autoPick: { method: 'random', from: t, until: t + 60_000 } } });
+    expect(autoPickActive(s, t + 1)).toBe(true);
+    expect(autoPickActive(s, t + 60_000)).toBe(false);
+    s = run(s, { type: 'END_SESSION', at: t + 2 });
+    expect(autoPickActive(s, t + 3)).toBe(false);
+    expect(() => run(s, { type: 'UPDATE_SETTINGS', patch: { autoPick: { method: 'random', from: t, until: t } } })).toThrow();
+  });
+});

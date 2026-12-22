@@ -2,12 +2,16 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { unlockAudio } from './callout/chime';
+import { startAutoPick } from './store/autoPick';
 // Fonts are bundled so the board still looks right with no internet in the hall.
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/600.css';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
 import './index.css';
+
+// Auto-pick makes games by itself while an admin has it switched on.
+startAutoPick();
 
 // Browsers only allow sound after the page has been touched once.
 window.addEventListener('pointerdown', unlockAudio, { once: true });
