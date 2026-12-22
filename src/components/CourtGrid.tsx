@@ -1,0 +1,102 @@
+import { announceGame } from '../callout/calloutQueue';
+import { Icon } from './Icon';
+import type { Court, Game, Id } from '../domain/types';
+import { minutesSince, useData, useNow } from '../hooks/hooks';
+import { nameOf, tagStyle } from './controls';
+import { CourtMarkings } from './CourtMarkings';
+import { editReservationPlayers, releaseFlow, reserveFlow, timeOfDay } from './reserve';
+
+export function CourtGrid({ onResult }: { onResult: (game: Game) => void }) {
+  const data = useData();
+  const now = useNow();
+  const { courtRows, courtCols } = data.settings;
+  const playing = new Map(data.games.filter((g) => g.status === 'playing').map((g) => [g.courtId, g]));
+
+  return (
+    <div className="court-grid" style={{ gridTemplateColumns: `repeat(${courtCols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${courtRows}, minmax(0, 1fr))` }}>
+      {data.courts.map((court) => (
+        <CourtCard key={court.id} court={court} game={playing.get(court.id)} now={now} onResult={onResult} />
+      ))}
+    </div>
+  );
+}
+
+function CourtCard({ court, game, now, onResult }: { court: Court; game?: Game; now: number; onResult: (g: Game) => void }) {
+  const data = useData();
+  const names = (ids: Id[]) =>
+    ids.map((id) => (
+      <div key={id} className="court-player" style={tagStyle(data, id)}>
+        {nameOf(data, id)}
+      </div>
+    ));
+
+  return (
+    <section className={`court ${game ? 'busy' : 'free'} ${court.enabled ? '' : 'closed'} ${court.reservation ? 'reserved' : ''}`} style={{ gridRow: court.row + 1, gridColumn: court.col + 1 }}>
+      <header className="court-head">
+        <h3>{court.name}</h3>
+        {court.reservation && (
+          <>
+            <button className="btn" onClick={() => editReservationPlayers(court.id)}>
+              Edit players
+            </button>
+            <button className="btn" onClick={() => releaseFlow(court.id)}>
+              Release
+            </button>
+          </>
+        )}
+        {!game && !court.reservation && court.enabled && (
+          <button className="btn btn-quiet" onClick={() => reserveFlow(court.id)}>
+            Reserve
+          </button>
+        )}
+        {game && (
+          <>
+            <span className="court-time">{minutesSince(game.startedAt, now)}</span>
+            <button className="btn btn-icon" onClick={() => announceGame(data, game)} aria-label="Call these players again" title="Call again">
+              <Icon name="speaker" />
+            </button>
+            <button className="btn btn-primary" onClick={() => onResult(game)}>
+              Game over
+            </button>
+          </>
+        )}
+      </header>
+      <div className="court-surface">
+        <CourtMarkings />
+        {court.reservation ? (
+          <div className="court-reserved">
+            <strong>{court.reservation.label}</strong>
+            <span>Not for regular play{court.reservation.until ? ` · until ${timeOfDay(court.reservation.until)}` : ''}</span>
+            {court.reservation.players.length > 0 && (
+              <div className="reserved-players">
+                {court.reservation.players.map((id) => {
+                  const playing = data.games.some((g) => (g.status === 'playing' || g.status === 'waiting') && [...g.teamA, ...g.teamB].includes(id));
+                  return (
+                    <span key={id} className={`court-player ${playing ? 'still-playing' : ''}`} style={tagStyle(data, id)} title={playing ? 'Still playing, joins after their game' : undefined}>
+                      {nameOf(data, id)}
+                      {playing && ' · playing'}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ) : !court.enabled ? (
+          <div className="court-label">Closed</div>
+        ) : !game ? (
+          <div className="court-label">Free</div>
+        ) : game.teamsPending ? (
+          <div className="court-players pending">
+            {names([...game.teamA, ...game.teamB])}
+            <small className="court-note">pairs decided on court</small>
+          </div>
+        ) : (
+          <div className="court-players">
+            <div className="court-side">{names(game.teamA)}</div>
+            <div className="court-side">{names(game.teamB)}</div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
