@@ -183,6 +183,94 @@ export interface Settings {
   adminPin: string;
 }
 
+// ---------- Tournaments ----------
+
+/** Knockout, Swiss, or groups (Swiss within each) whose top teams go through to a knockout. */
+export type TournamentFormat = 'knockout' | 'swiss' | 'groups';
+/** How doubles partnerships are formed: at random, balanced (strongest with weakest), or chosen by hand. */
+export type PairingMethod = 'random' | 'balanced' | 'choice';
+export type MatchLength = 'single' | 'bestOf3';
+
+/** A team in a tournament: one player (singles) or a pair (doubles). */
+export interface TournamentEntry {
+  id: Id;
+  players: Id[];
+  /** 1 = top seed. */
+  seed: number;
+}
+
+export interface TournamentGameResult {
+  winner: Side;
+  scoreA?: number;
+  scoreB?: number;
+}
+
+/** A finishing place in a group, e.g. { groupId: 'gA', place: 1 } = winner of Group A. */
+export interface GroupPlace {
+  groupId: Id;
+  place: number;
+}
+
+export interface TournamentGroup {
+  id: Id;
+  name: string;
+  entryIds: Id[];
+}
+
+export interface TournamentMatch {
+  id: Id;
+  /** Groups format: the group stage or the knockout that follows. */
+  stage?: 'group' | 'knockout';
+  groupId?: Id;
+  round: number;
+  /** Position within the round (knockout: bracket order). */
+  slot: number;
+  entryA?: Id;
+  entryB?: Id;
+  /** Knockout: where each side comes from, until it's known. */
+  fromA?: Id;
+  fromB?: Id;
+  /** Knockout after groups: which group place fills each side ("Winner of Group A"), until the groups finish. */
+  placeA?: GroupPlace;
+  placeB?: GroupPlace;
+  /** A bye: entryA goes through without playing. */
+  bye?: boolean;
+  status: 'pending' | 'playing' | 'done';
+  games: TournamentGameResult[];
+  winner?: Side;
+  /** The board game for this match while it is on court. */
+  gameId?: Id;
+}
+
+export interface Tournament {
+  id: Id;
+  name: string;
+  sessionId: Id;
+  format: TournamentFormat;
+  mode: Mode;
+  /** Older saves: one game or best of three. Newer tournaments use bestOf / roundBestOf. */
+  matchLength: MatchLength;
+  /** Games per match (1, 3 or 5) for the group/Swiss stage, and for knockout rounds not set below. */
+  bestOf?: number;
+  /** Knockout: games per match for each round (round number → 1, 3 or 5). */
+  roundBestOf?: Record<number, number>;
+  pairing: PairingMethod;
+  courtIds: Id[];
+  entries: TournamentEntry[];
+  matches: TournamentMatch[];
+  /** Total rounds: knockout from the draw size; Swiss (and each group) as chosen. */
+  rounds: number;
+  /** Groups format: the groups, how many from each go through, and the knockout's rounds. */
+  groups?: TournamentGroup[];
+  advance?: number;
+  koRounds?: number;
+  status: 'running' | 'finished';
+  /** Ended before it was played out (no winners). */
+  endedEarly?: boolean;
+  createdAt: number;
+  finishedAt?: number;
+}
+
 export interface AppState {
   version: 1;
   members: Member[];
@@ -190,6 +278,7 @@ export interface AppState {
   games: Game[];
   sessions: Session[];
   attendance: Attendance[];
+  tournaments: Tournament[];
   currentSessionId?: Id;
   presence: Presence;
   settings: Settings;

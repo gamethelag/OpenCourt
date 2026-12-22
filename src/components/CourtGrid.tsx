@@ -4,6 +4,8 @@ import type { Court, Game, Id } from '../domain/types';
 import { minutesSince, useData, useNow } from '../hooks/hooks';
 import { nameOf, tagStyle } from './controls';
 import { CourtMarkings } from './CourtMarkings';
+import { roundName } from '../domain/tournament';
+import type { Tournament } from '../domain/types';
 import { editReservationPlayers, releaseFlow, reserveFlow, timeOfDay } from './reserve';
 
 export function CourtGrid({ onResult }: { onResult: (game: Game) => void }) {
@@ -23,6 +25,7 @@ export function CourtGrid({ onResult }: { onResult: (game: Game) => void }) {
 
 function CourtCard({ court, game, now, onResult }: { court: Court; game?: Game; now: number; onResult: (g: Game) => void }) {
   const data = useData();
+  const tournament = data.tournaments.find((t) => t.status === 'running' && t.courtIds.includes(court.id));
   const names = (ids: Id[]) =>
     ids.map((id) => (
       <div key={id} className="court-player" style={tagStyle(data, id)}>
@@ -34,6 +37,11 @@ function CourtCard({ court, game, now, onResult }: { court: Court; game?: Game; 
     <section className={`court ${game ? 'busy' : 'free'} ${court.enabled ? '' : 'closed'} ${court.reservation ? 'reserved' : ''}`} style={{ gridRow: court.row + 1, gridColumn: court.col + 1 }}>
       <header className="court-head">
         <h3>{court.name}</h3>
+        {tournament && (
+          <span className="tag tag-tournament" title={tournament.name}>
+            {game ? matchLabel(tournament, game.id) : 'Tournament'}
+          </span>
+        )}
         {court.reservation && (
           <>
             <button className="btn" onClick={() => editReservationPlayers(court.id)}>
@@ -44,7 +52,7 @@ function CourtCard({ court, game, now, onResult }: { court: Court; game?: Game; 
             </button>
           </>
         )}
-        {!game && !court.reservation && court.enabled && (
+        {!game && !court.reservation && court.enabled && !tournament && (
           <button className="btn btn-quiet" onClick={() => reserveFlow(court.id)}>
             Reserve
           </button>
@@ -84,7 +92,7 @@ function CourtCard({ court, game, now, onResult }: { court: Court; game?: Game; 
         ) : !court.enabled ? (
           <div className="court-label">Closed</div>
         ) : !game ? (
-          <div className="court-label">Free</div>
+          <div className="court-label">{tournament ? 'Tournament' : 'Free'}</div>
         ) : game.teamsPending ? (
           <div className="court-players pending">
             {names([...game.teamA, ...game.teamB])}
@@ -99,4 +107,12 @@ function CourtCard({ court, game, now, onResult }: { court: Court; game?: Game; 
       </div>
     </section>
   );
+}
+
+/** "Group B · Round 2", or the knockout round ("Semi-finals"). */
+function matchLabel(t: Tournament, gameId: string): string {
+  const m = t.matches.find((x) => x.gameId === gameId);
+  if (!m) return t.name;
+  const group = t.groups?.find((g) => g.id === m.groupId);
+  return group ? `${group.name} · ${roundName(t, m.round, 'group')}` : roundName(t, m.round, m.stage);
 }

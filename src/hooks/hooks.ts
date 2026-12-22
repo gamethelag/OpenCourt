@@ -13,13 +13,13 @@ export function useNow(ms = 15000): number {
 
 export const useData = () => useStore((s) => s.data);
 
-export type Route = 'board' | 'stats' | 'admin';
+export type Route = 'board' | 'stats' | 'admin' | 'tournament';
 
 /** Which page is showing, kept in the URL hash so the back button works. */
 export function useRoute(): [Route, (r: Route) => void] {
   const read = (): Route => {
     const h = window.location.hash.slice(1);
-    return h === 'stats' || h === 'admin' ? h : 'board';
+    return h === 'stats' || h === 'admin' || h === 'tournament' ? h : 'board';
   };
   const [route, setRoute] = useState<Route>(read);
   useEffect(() => {

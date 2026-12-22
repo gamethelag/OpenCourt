@@ -42,11 +42,12 @@ export function Chip({ data, id }: { data: AppState; id: Id }) {
 }
 
 /** A player's name as a tag: in their colour, or plain white with a border if they have none. */
-export function NameTag({ data, id }: { data: AppState; id: Id }) {
+export function NameTag({ data, id, short }: { data: AppState; id: Id; short?: boolean }) {
   const coloured = !!playerColour(data, id);
+  const name = nameOf(data, id);
   return (
-    <span className={`name-tag ${coloured ? '' : 'plain'}`} style={coloured ? tagStyle(data, id) : undefined}>
-      {nameOf(data, id)}
+    <span className={`name-tag ${coloured ? '' : 'plain'}`} style={coloured ? tagStyle(data, id) : undefined} title={name}>
+      {short ? name.split(' ')[0] : name}
     </span>
   );
 }

@@ -40,9 +40,19 @@ OpenCourt is a free, open source digital pegboard. It was built for badminton cl
 - **Close club:** one button signs everyone out and ends the night.
 - **Doubles by default.** Singles can be switched on in Admin.
 
+- **Tournaments**, alongside the pegboard:
+  - **Knockout** (seeded bracket, with byes for the top seeds), **Swiss** (teams on the same score meet, no rematches), or **Groups + knockout**.
+  - **Groups + knockout:** balanced groups, each playing Swiss rounds or a full round robin, then the top teams from each group go into a knockout. Group winners meet another group's runner-up, so teams from the same group can only meet again in the final.
+  - Matches are **one game** or **best of three**.
+  - Doubles partnerships are made **at random**, **balanced** (strongest with weakest) or **by choice**.
+  - Ties are broken on points difference, so tournament results always ask for the score.
+  - A **Match order** view lists every match in each group, numbered in play order, with scores, the court in use or its place in line.
+  - Courts never sit idle: any match whose two teams are off court can start, earliest round first, taking each group in turn.
+  - The tournament uses the courts you choose; the rest keep running the pegboard. Courts can be given back (or added) mid-event, for example once the groups finish.
+  - Matches go onto courts with call-outs. Knocked-out players rejoin the queue straight away, and everyone returns when the tournament ends.
+
 ### Planned
 
-- **Tournament mode:** partnerships made randomly, by seeding or by choice, played as Swiss or knockout events.
 - **Live sync**, so players can check in from their own phones.
 
 ## Using it

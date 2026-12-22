@@ -63,6 +63,7 @@ export function initialState(): AppState {
     games: [],
     sessions: [],
     attendance: [],
+    tournaments: [],
     currentSessionId: undefined,
     presence: { queue: [], resting: [], checkedInAt: {}, queuedAt: {} },
     settings: DEFAULT_SETTINGS,

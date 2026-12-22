@@ -1,3 +1,4 @@
+import { tournamentCourtIds } from './tournament';
 import type { AppState, Game, Id, Mode } from './types';
 
 /** The format new games use: doubles, unless an admin has allowed singles and made them the default. */
@@ -56,7 +57,8 @@ export function laterCandidates(state: AppState, picker: Id | undefined = curren
 
 export function hasFreeCourt(state: AppState): boolean {
   const busy = new Set(state.games.filter((g) => g.status === 'playing').map((g) => g.courtId));
-  return state.courts.some((c) => c.enabled && !c.reservation && !busy.has(c.id));
+  const tournament = tournamentCourtIds(state);
+  return state.courts.some((c) => c.enabled && !c.reservation && !tournament.has(c.id) && !busy.has(c.id));
 }
 
 /**

@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { Icon, Logo } from './components/Icon';
 import { CalloutBanner } from './components/CalloutBanner';
 import { closeClub } from './components/closeClub';
+import { MADE_BY, REPO_URL } from './config';
 import { PromptHost } from './components/prompts';
 import { Toasts } from './components/Toast';
 import { useData, useNow, useRoute, type Route } from './hooks/hooks';
 import { Admin } from './pages/Admin';
 import { Board } from './pages/Board';
 import { Stats } from './pages/Stats';
+import { currentTournament, Tournament } from './pages/Tournament';
 import { useStore } from './store/store';
 
 export default function App() {
@@ -28,9 +30,19 @@ export default function App() {
   const tabs: { route: Route; label: string; show: boolean }[] = [
     { route: 'board', label: 'Courts', show: true },
     { route: 'stats', label: data.settings.features.results ? 'Rankings' : 'Stats', show: data.settings.features.stats },
+    { route: 'tournament', label: 'Tournament', show: !!currentTournament(data) },
     { route: 'admin', label: 'Admin', show: true },
   ];
-  const page = route === 'stats' && data.settings.features.stats ? <Stats /> : route === 'admin' ? <Admin /> : <Board />;
+  const page =
+    route === 'stats' && data.settings.features.stats ? (
+      <Stats />
+    ) : route === 'admin' ? (
+      <Admin />
+    ) : route === 'tournament' ? (
+      <Tournament />
+    ) : (
+      <Board />
+    );
 
   return (
     <div className="app">
@@ -65,6 +77,15 @@ export default function App() {
         </div>
       </header>
       <main className="content">{page}</main>
+      <footer className="footer">
+        OpenCourt · made by {MADE_BY}
+        {REPO_URL && (
+          <>
+            {' · '}
+            <span className="footer-link">{REPO_URL.replace(/^https?:\/\//, '')}</span>
+          </>
+        )}
+      </footer>
       <CalloutBanner />
       <PromptHost />
       <Toasts />

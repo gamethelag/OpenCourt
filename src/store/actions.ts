@@ -1,5 +1,6 @@
 // Friendly wrappers around dispatch. They add ids and timestamps so that the
 // reducer itself stays deterministic.
+import type { NewTournament } from '../domain/tournament';
 import type { Gender, Id, Mode, Settings, Side } from '../domain/types';
 import { dispatch, getData } from './store';
 
@@ -72,3 +73,14 @@ export const placeCourt = (courtId: Id, row: number, col: number) => dispatch({ 
 export const moveCourt = (courtId: Id, row: number, col: number) => dispatch({ type: 'MOVE_COURT', courtId, row, col });
 export const updateCourt = (courtId: Id, patch: { name?: string; enabled?: boolean }) =>
   dispatch({ type: 'UPDATE_COURT', courtId, ...patch, at: now() });
+
+// ---------- Tournaments ----------
+export const startTournament = (tournament: Omit<NewTournament, 'id'>) =>
+  dispatch({ type: 'START_TOURNAMENT', tournament: { ...tournament, id: newId() }, at: now() });
+export const recordTournamentGame = (tournamentId: Id, matchId: Id, r: { winner?: Side; scoreA?: number; scoreB?: number }) =>
+  dispatch({ type: 'RECORD_TOURNAMENT_GAME', tournamentId, matchId, ...r, at: now() });
+export const setTournamentCourts = (tournamentId: Id, courtIds: Id[]) =>
+  dispatch({ type: 'SET_TOURNAMENT_COURTS', tournamentId, courtIds, at: now() });
+export const setRoundLength = (tournamentId: Id, round: number, bestOf: number) =>
+  dispatch({ type: 'SET_ROUND_LENGTH', tournamentId, round, bestOf });
+export const endTournament = (tournamentId: Id) => dispatch({ type: 'END_TOURNAMENT', tournamentId, at: now() });

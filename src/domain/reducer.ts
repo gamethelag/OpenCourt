@@ -1,8 +1,29 @@
 import { buildCourts, newCourt, sortCourts } from './defaults';
 import { activeGameOf, currentPicker, isCheckedIn, pickBlockedReason, pickCandidates, playersNeeded } from './queue';
 import { checkScore } from './scoring';
+import { playerStrength } from './elo';
+import {
+  bestOf,
+  buildAllRoundRobin,
+  buildGroupKnockout,
+  buildGroups,
+  buildKnockout,
+  buildSwissRound,
+  knockoutRounds,
+  isKnockout,
+  isRoundRobin,
+  progress,
+  roundRobinRounds,
+  recordMatchGame,
+  schedule,
+  seedEntries,
+  suggestedSwissRounds,
+  tournamentCourtIds,
+  tournamentOf,
+  type NewTournament,
+} from './tournament';
 import { DomainError } from './types';
-import type { AppState, Court, Game, Gender, Id, Mode, Settings, Side } from './types';
+import type { AppState, Court, Game, Gender, Id, Mode, Settings, Side, Tournament } from './types';
 
 // Every change to the app goes through one of these actions. Ids and timestamps
 // are created by the caller, so the reducer is deterministic: the same actions
@@ -54,7 +75,15 @@ export type Action =
   /** Changes who is on a reserved court. Removed players go back to the queue. */
   | { type: 'SET_RESERVATION_PLAYERS'; courtId: Id; players: Id[]; at: number }
   /** Ends a reservation early, or any that have run out (courtId omitted). */
-  | { type: 'RELEASE_COURT'; courtId?: Id; at: number };
+  | { type: 'RELEASE_COURT'; courtId?: Id; at: number }
+  | { type: 'START_TOURNAMENT'; tournament: NewTournament; at: number }
+  /** One game of a tournament match (a best-of-three match takes two or three of these). */
+  | { type: 'RECORD_TOURNAMENT_GAME'; tournamentId: Id; matchId: Id; winner?: Side; scoreA?: number; scoreB?: number; at: number }
+  | { type: 'END_TOURNAMENT'; tournamentId: Id; at: number }
+  /** Gives courts to, or takes them back from, a running tournament. A match on a removed court finishes there first. */
+  | { type: 'SET_TOURNAMENT_COURTS'; tournamentId: Id; courtIds: Id[]; at: number }
+  /** Changes how many games a knockout round's matches are (1, 3 or 5), until that round starts. */
+  | { type: 'SET_ROUND_LENGTH'; tournamentId: Id; round: number; bestOf: number };
 
 const fail = (message: string): never => {
   throw new DomainError(message);
@@ -98,13 +127,16 @@ function trimEmptyLines(s: AppState) {
 /** Puts waiting games onto free, enabled courts, first come first served. */
 function fillCourts(s: AppState, at: number) {
   const busy = new Set(s.games.filter((g) => g.status === 'playing').map((g) => g.courtId));
-  const free = sortCourts(s.courts).filter((c) => c.enabled && !c.reservation && !busy.has(c.id));
+  const tournament = tournamentCourtIds(s);
+  const free = sortCourts(s.courts).filter((c) => c.enabled && !c.reservation && !tournament.has(c.id) && !busy.has(c.id));
   const waiting = s.games.filter((g) => g.status === 'waiting');
   for (let i = 0; i < Math.min(free.length, waiting.length); i++) {
     waiting[i].status = 'playing';
     waiting[i].courtId = free[i].id;
     waiting[i].startedAt = at;
   }
+  // Courts given to a tournament are filled with its matches instead.
+  for (const t of s.tournaments) if (t.status === 'running') schedule(s, t, at);
 }
 
 /** Takes a playing game off its court and puts it at the front of the waiting list. */
@@ -180,10 +212,17 @@ function releaseReservation(s: AppState, c: Court, at: number) {
   backToQueue(s, players, at);
 }
 
+/** Moves a tournament on, returning players to the queue when they're knocked out or it ends. */
+function advanceTournament(s: AppState, t: Tournament, at: number) {
+  const back = (players: Id[]) => backToQueue(s, players, at);
+  progress(s, t, at, back, back);
+  if (t.status === 'finished') fillCourts(s, at);
+}
+
 /** Puts players at the back of the queue, unless they are still in a game (they rejoin when it ends). */
 function backToQueue(s: AppState, ids: Id[], at: number) {
   for (const id of ids) {
-    if (isCheckedIn(s, id) && !s.presence.queue.includes(id) && !activeGameOf(s, id)) {
+    if (isCheckedIn(s, id) && !s.presence.queue.includes(id) && !activeGameOf(s, id) && !tournamentOf(s, id)) {
       s.presence.queue.push(id);
       s.presence.queuedAt[id] = at;
     }
@@ -270,6 +309,13 @@ function apply(s: AppState, a: Action): void {
       }
       for (const v of s.attendance) if (v.sessionId === session.id && v.outAt === undefined) v.outAt = a.at;
       for (const c of s.courts) delete c.reservation;
+      for (const t of s.tournaments) {
+        if (t.status === 'running') {
+          t.status = 'finished';
+          t.endedEarly = true;
+          t.finishedAt = a.at;
+        }
+      }
       s.currentSessionId = undefined;
       s.presence = { queue: [], resting: [], checkedInAt: {}, queuedAt: {} };
       return;
@@ -288,6 +334,8 @@ function apply(s: AppState, a: Action): void {
     case 'CHECK_OUT': {
       if (!isCheckedIn(s, a.memberId)) return;
       if (activeGameOf(s, a.memberId)) fail('They are in a game. Finish or cancel it first.');
+      const inTournament = tournamentOf(s, a.memberId);
+      if (inTournament) fail(`They are still in the tournament (${inTournament.name}).`);
       removeFromQueue(s, [a.memberId]);
       s.presence.resting = s.presence.resting.filter((r) => r !== a.memberId);
       const reserved = reservationOf(s, a.memberId);
@@ -346,6 +394,7 @@ function apply(s: AppState, a: Action): void {
     }
     case 'RECORD_RESULT': {
       const g = findGame(s, a.gameId);
+      if (g.tournamentId) fail('Record tournament results from the tournament match.');
       if (g.status !== 'playing') fail('Only a game on court can have a result recorded.');
       if (a.teamA || a.teamB) setTeams(g, a.teamA ?? [], a.teamB ?? []);
       else if (g.teamsPending && s.settings.features.results) fail('Choose who played together first.');
@@ -354,7 +403,7 @@ function apply(s: AppState, a: Action): void {
       g.endedAt = a.at;
       for (const p of requeueOrder(g)) {
         // Players booked onto a reserved court go there instead of back to the queue.
-        if (isCheckedIn(s, p) && !s.presence.queue.includes(p) && !reservationOf(s, p)) {
+        if (isCheckedIn(s, p) && !s.presence.queue.includes(p) && !reservationOf(s, p) && !tournamentOf(s, p)) {
           s.presence.queue.push(p);
           s.presence.queuedAt[p] = a.at;
         }
@@ -370,6 +419,7 @@ function apply(s: AppState, a: Action): void {
     }
     case 'CANCEL_GAME': {
       const g = findGame(s, a.gameId);
+      if (g.tournamentId) fail('Tournament matches can’t be cancelled; end the tournament instead.');
       if (g.status !== 'waiting' && g.status !== 'playing') fail('That game has already ended.');
       g.status = 'cancelled';
       g.endedAt = a.at;
@@ -515,6 +565,137 @@ function apply(s: AppState, a: Action): void {
       const c = s.courts.find((x) => x.id === a.courtId) ?? fail('Court not found.');
       if (!c.reservation) fail('That court is not reserved.');
       setReservationPlayers(s, c, a.players, a.at);
+      return;
+    }
+    case 'START_TOURNAMENT': {
+      if (!s.currentSessionId) fail('Start the club night first.');
+      const n = a.tournament;
+      const lengths = [n.bestOf, ...Object.values(n.roundBestOf ?? {})];
+      if (lengths.some((x) => ![1, 3, 5].includes(x))) fail('Matches can be best of 1, 3 or 5.');
+      if (s.tournaments.some((t) => t.status === 'running')) fail('A tournament is already running. End it first.');
+      const name = normaliseName(n.name) || 'Tournament';
+      const size = n.mode === 'doubles' ? 2 : 1;
+      if (n.teams.length < 2) fail('A tournament needs at least two teams.');
+      if (n.teams.some((team) => team.length !== size)) fail(n.mode === 'doubles' ? 'Every team needs two players.' : 'Singles: one player per entry.');
+      const players = n.teams.flat();
+      if (new Set(players).size !== players.length) fail('Each player can only be in one team.');
+      for (const p of players) {
+        const m = s.members.find((x) => x.id === p) ?? fail('Member not found.');
+        if (!isCheckedIn(s, p)) fail(`${m.name} isn’t checked in.`);
+        if (activeGameOf(s, p)) fail(`${m.name} is in a game. Let it finish first.`);
+        if (reservationOf(s, p)) fail(`${m.name} is on a reserved court.`);
+      }
+      if (n.mode === 'singles' && !s.settings.allowSingles) fail('Singles games are switched off. An admin can turn them on.');
+      const courts = n.courtIds.filter((id) => s.courts.some((c) => c.id === id && c.enabled));
+      if (!courts.length) fail('Choose at least one open court.');
+      const t: Tournament = {
+        id: n.id,
+        name,
+        sessionId: s.currentSessionId!,
+        format: n.format,
+        mode: n.mode,
+        matchLength: n.bestOf > 1 ? 'bestOf3' : 'single',
+        bestOf: n.bestOf,
+        roundBestOf: n.roundBestOf,
+        pairing: n.pairing,
+        courtIds: courts,
+        entries: seedEntries(n.id, n.teams, playerStrength(s)),
+        matches: [],
+        rounds: 0,
+        status: 'running',
+        createdAt: a.at,
+      };
+      if (t.format === 'knockout') {
+        t.rounds = knockoutRounds(t.entries.length);
+        t.matches = buildKnockout(t);
+      } else if (t.format === 'swiss') {
+        t.rounds = Math.min(Math.max(1, n.rounds ?? suggestedSwissRounds(t.entries.length)), roundRobinRounds(t.entries.length));
+        // A round robin is drawn in full up front; true Swiss rounds are drawn one at a time.
+        t.matches = isRoundRobin(t, t.entries.length) ? buildAllRoundRobin(t) : buildSwissRound(t, 1);
+      } else {
+        // Groups, each playing Swiss rounds, then the top teams from each go into a knockout.
+        const groupCount = Math.trunc(n.groupCount ?? 2);
+        const advance = Math.trunc(n.advance ?? 2);
+        if (groupCount < 2) fail('Choose at least two groups.');
+        const smallest = Math.floor(t.entries.length / groupCount);
+        if (smallest < 2) fail('Every group needs at least two teams.');
+        if (advance < 1 || advance > smallest) fail(`Between 1 and ${smallest} can go through from each group.`);
+        t.groups = buildGroups(t, groupCount);
+        t.advance = advance;
+        t.koRounds = knockoutRounds(groupCount * advance);
+        t.rounds = Math.min(Math.max(1, n.rounds ?? roundRobinRounds(smallest)), Math.max(...t.groups.map((g) => roundRobinRounds(g.entryIds.length))));
+        t.matches = t.groups.flatMap((g) => (isRoundRobin(t, g.entryIds.length) ? buildAllRoundRobin(t, g) : buildSwissRound(t, 1, g)));
+        // The knockout is drawn up front with placeholders ("Winner of Group A"), filled in when the groups finish.
+        t.matches.push(...buildGroupKnockout(t));
+      }
+      // Tournament players leave the pegboard queue until they're out or it ends.
+      removeFromQueue(s, players);
+      s.presence.resting = s.presence.resting.filter((p) => !players.includes(p));
+      s.tournaments.push(t);
+      advanceTournament(s, t, a.at);
+      return;
+    }
+    case 'RECORD_TOURNAMENT_GAME': {
+      const t = s.tournaments.find((x) => x.id === a.tournamentId) ?? fail('Tournament not found.');
+      const m = t.matches.find((x) => x.id === a.matchId) ?? fail('Match not found.');
+      if (t.status !== 'running' || m.status !== 'playing') fail('That match isn’t on court.');
+      let winner = a.winner;
+      if (a.scoreA != null || a.scoreB != null) {
+        if (a.scoreA == null || a.scoreB == null) fail('Enter both scores, or neither.');
+        const check = checkScore(a.scoreA!, a.scoreB!, s.settings.scoring);
+        if (!check.ok) fail(check.error);
+        winner = (check as { winner: Side }).winner;
+      }
+      if (!winner) fail('Choose the winning side.');
+      const decided = recordMatchGame(t, m, { winner: winner!, scoreA: a.scoreA, scoreB: a.scoreB });
+      if (decided) {
+        const g = s.games.find((x) => x.id === m.gameId);
+        if (g) {
+          g.status = 'finished';
+          g.endedAt = a.at;
+          g.winner = m.winner;
+          if (bestOf(t, m) === 1) {
+            g.scoreA = a.scoreA;
+            g.scoreB = a.scoreB;
+          }
+        }
+        advanceTournament(s, t, a.at);
+        fillCourts(s, a.at);
+      }
+      return;
+    }
+    case 'SET_TOURNAMENT_COURTS': {
+      const t = s.tournaments.find((x) => x.id === a.tournamentId) ?? fail('Tournament not found.');
+      if (t.status !== 'running') fail('That tournament has finished.');
+      const courts = a.courtIds.filter((id) => s.courts.some((c) => c.id === id));
+      if (!courts.length) fail('A tournament needs at least one court.');
+      t.courtIds = courts;
+      fillCourts(s, a.at); // freed courts go back to the pegboard; new ones take waiting matches
+      return;
+    }
+    case 'SET_ROUND_LENGTH': {
+      const t = s.tournaments.find((x) => x.id === a.tournamentId) ?? fail('Tournament not found.');
+      if (![1, 3, 5].includes(a.bestOf)) fail('Matches can be best of 1, 3 or 5.');
+      const round = t.matches.filter((m) => isKnockout(t, m) && m.round === a.round);
+      if (!round.length) fail('That round isn’t part of the knockout.');
+      if (round.some((m) => !m.bye && (m.status !== 'pending' || m.games.length))) fail('That round has already started.');
+      t.roundBestOf = { ...t.roundBestOf, [a.round]: a.bestOf };
+      return;
+    }
+    case 'END_TOURNAMENT': {
+      const t = s.tournaments.find((x) => x.id === a.tournamentId) ?? fail('Tournament not found.');
+      if (t.status !== 'running') return;
+      for (const g of s.games) {
+        if (g.tournamentId === t.id && g.status === 'playing') {
+          g.status = 'cancelled';
+          g.endedAt = a.at;
+        }
+      }
+      t.status = 'finished';
+      t.endedEarly = true;
+      t.finishedAt = a.at;
+      backToQueue(s, t.entries.flatMap((e) => e.players), a.at);
+      fillCourts(s, a.at);
       return;
     }
     case 'RELEASE_COURT': {

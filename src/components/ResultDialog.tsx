@@ -10,7 +10,7 @@ import { Modal } from './Modal';
 import { askConfirm } from './prompts';
 
 /** Winners and losers as decided in the first step. Winners are always stored as side A. */
-interface Outcome {
+export interface Outcome {
   winners: Id[];
   losers: Id[];
 }
@@ -122,7 +122,7 @@ function PickWinningPlayers({ game, onDone }: { game: Game; onDone: (o: Outcome)
   );
 }
 
-function ScoreEntry({ outcome, onBack, onSave }: { outcome: Outcome; onBack: () => void; onSave: (s?: { winners: number; losers: number }) => void }) {
+export function ScoreEntry({ outcome, onBack, onSave }: { outcome: Outcome; onBack: () => void; onSave: (s?: { winners: number; losers: number }) => void }) {
   const data = useData();
   const rules = data.settings.scoring;
   const [losers, setLosers] = useState('');

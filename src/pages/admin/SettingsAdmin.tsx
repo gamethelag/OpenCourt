@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import { TournamentSetup } from '../../components/TournamentSetup';
 import { describeGame } from '../../callout/calloutQueue';
 import { playChime } from '../../callout/chime';
 import { speak } from '../../callout/speech';
@@ -41,6 +42,8 @@ const COLOUR_KEYS = [
 export function SettingsAdmin() {
   const data = useData();
   const s = data.settings;
+  const [setup, setSetup] = useState(false);
+  const running = data.tournaments.find((t) => t.status === 'running');
   const f = s.features;
 
   const testCallout = async () => {
@@ -63,17 +66,28 @@ export function SettingsAdmin() {
     <div className="settings">
       {/* Left: the night and the board. Middle: making games. Right: after each game. */}
       <div className="settings-col">
-        <Section title="The evening" intro="What kind of club night this is.">
-          <div className="field">
-            <Segmented
-              value={s.gameMode}
-              onChange={(gameMode) => (gameMode === 'tournament' ? showError('Tournament mode is planned and not built yet.') : updateSettings({ gameMode }))}
-              options={[
-                { value: 'pegboard', label: 'Pegboard evening' },
-                { value: 'tournament', label: 'Tournament (planned)' },
-              ]}
-            />
+        <Section title="The evening" intro="The pegboard runs every night; a tournament can use some or all of the courts alongside it.">
+          <div className="settings-actions">
+            {running ? (
+              <button className="btn btn-primary" onClick={() => (window.location.hash = 'tournament')}>
+                Open {running.name}
+              </button>
+            ) : (
+              <button className="btn btn-accent" disabled={!data.currentSessionId} onClick={() => setSetup(true)}>
+                Set up a tournament
+              </button>
+            )}
+            {!data.currentSessionId && <span className="muted small">Starts once the club night is running.</span>}
           </div>
+          {setup && (
+            <TournamentSetup
+              onClose={() => setSetup(false)}
+              onStarted={() => {
+                setSetup(false);
+                window.location.hash = 'tournament';
+              }}
+            />
+          )}
         </Section>
 
         <Section title="Players on the board" intro="How names and games look on the big screen.">

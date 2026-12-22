@@ -30,6 +30,7 @@ export function normaliseState(raw: unknown): AppState {
       : buildCourts(settings.courtRows, settings.courtCols),
     sessions: r.sessions ?? [],
     attendance: r.attendance ?? [],
+    tournaments: r.tournaments ?? [],
     presence: { ...base.presence, ...r.presence },
     settings,
   };
