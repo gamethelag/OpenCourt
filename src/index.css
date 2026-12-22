@@ -540,3 +540,4 @@ button:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
 .round-lengths { display: flex; flex-wrap: wrap; gap: 0.6rem 1.5rem; align-items: center; margin-bottom: 1rem; }
 .round-length { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; }
 .round-length .segmented button { min-height: 40px; padding: 0 0.8rem; font-size: 0.9rem; }
+.footer-link { display: inline-flex; align-items: center; gap: 0.3rem; vertical-align: middle; }
