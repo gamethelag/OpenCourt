@@ -17,3 +17,10 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+// Dev only: lets scripts/help-shots.mjs set up a demo night for the How to use screenshots.
+if (import.meta.env.DEV) {
+  void Promise.all([import('./store/store'), import('./store/actions'), import('./dev/simulateNight')]).then(([store, actions, sim]) => {
+    (window as unknown as { __oc: unknown }).__oc = { store: store.useStore, actions, simulateNight: sim.simulateNight };
+  });
+}

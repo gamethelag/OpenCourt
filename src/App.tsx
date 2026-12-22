@@ -10,6 +10,7 @@ import { Admin } from './pages/Admin';
 import { Board } from './pages/Board';
 import { Stats } from './pages/Stats';
 import { currentTournament, Tournament } from './pages/Tournament';
+import { Help } from './pages/Help';
 import { useStore } from './store/store';
 
 export default function App() {
@@ -32,12 +33,15 @@ export default function App() {
     { route: 'stats', label: data.settings.features.results ? 'Rankings' : 'Stats', show: data.settings.features.stats },
     { route: 'tournament', label: 'Tournament', show: !!currentTournament(data) },
     { route: 'admin', label: 'Admin', show: true },
+    { route: 'help', label: 'How to use', show: true },
   ];
   const page =
     route === 'stats' && data.settings.features.stats ? (
       <Stats />
     ) : route === 'admin' ? (
       <Admin />
+    ) : route === 'help' ? (
+      <Help />
     ) : route === 'tournament' ? (
       <Tournament />
     ) : (
