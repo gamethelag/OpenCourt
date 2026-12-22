@@ -435,28 +435,37 @@ describe('attendance log', () => {
 });
 
 describe('team practice reservations', () => {
-  it('takes a court out of rotation and moves its game to Next up', () => {
-    let s = clubNight(24);
-    for (let i = 1; i <= 6; i++) s = pickNext(s, `g${i}`);
+  it('takes a court out of rotation once its game ends', () => {
+    let s = clubNight(28);
+    for (let i = 1; i <= 7; i++) s = pickNext(s, `g${i}`); // 6 on court, g7 waiting
     const c = s.courts[2];
-    s = run(s, { type: 'RESERVE_COURT', courtId: c.id, label: 'Team practice', until: 99999, at: ++t });
-    expect(s.courts[2].reservation).toMatchObject({ label: 'Team practice', until: 99999 });
-    expect(waitingGames(s).map((g) => g.id)).toEqual(['g3']);
-    // A finished game frees another court; g3 goes there, never onto the reserved one.
+    s = run(s, { type: 'RESERVE_COURT', courtId: c.id, label: 'Team practice', at: ++t });
+    expect(s.courts[2].reservation).toMatchObject({ label: 'Team practice', afterGame: 'g3' });
+    // g3 keeps playing on it.
+    expect(s.games.find((g) => g.id === 'g3')).toMatchObject({ status: 'playing', courtId: c.id });
+    // When g3 ends, g7 does not go onto the reserved court.
+    s = run(s, { type: 'RECORD_RESULT', gameId: 'g3', winner: 'A', at: ++t });
+    expect(s.games.find((g) => g.id === 'g7')!.status).toBe('waiting');
+    // Another court freeing up takes g7 instead.
     s = run(s, { type: 'RECORD_RESULT', gameId: 'g1', winner: 'A', at: ++t });
-    expect(s.games.find((g) => g.id === 'g3')!.courtId).toBe(s.courts[0].id);
+    expect(s.games.find((g) => g.id === 'g7')!.courtId).toBe(s.courts[0].id);
   });
 
   it('ends by itself once its time is up, and the court fills again', () => {
     let s = clubNight(28);
     for (let i = 1; i <= 7; i++) s = pickNext(s, `g${i}`);
+    s = run(s, { type: 'RECORD_RESULT', gameId: 'g6', winner: 'A', at: 3000 }); // g7 takes Court 6
+    s = run(s, { type: 'CANCEL_GAME', gameId: 'g7', at: 3500 }); // Court 6 now free
+    s = pickNext(s, 'g8'); // goes onto Court 6
+    s = run(s, { type: 'RECORD_RESULT', gameId: 'g8', winner: 'A', at: 3900 });
     s = run(s, { type: 'RESERVE_COURT', courtId: s.courts[5].id, label: 'Team', until: 5000, at: 4000 });
-    expect(waitingGames(s).map((g) => g.id)).toEqual(['g6', 'g7']);
+    s = pickNext(s, 'g9');
+    expect(s.games.find((g) => g.id === 'g9')!.status).toBe('waiting');
     s = run(s, { type: 'RELEASE_COURT', at: 4500 });
     expect(s.courts[5].reservation).toBeDefined();
     s = run(s, { type: 'RELEASE_COURT', at: 5000 });
     expect(s.courts[5].reservation).toBeUndefined();
-    expect(s.games.find((g) => g.id === 'g6')!.status).toBe('playing');
+    expect(s.games.find((g) => g.id === 'g9')!.status).toBe('playing');
   });
 
   it('takes the named players out of the queue, and returns them when it ends', () => {
@@ -542,5 +551,30 @@ describe('auto-pick', () => {
     s = run(s, { type: 'END_SESSION', at: t + 2 });
     expect(autoPickActive(s, t + 3)).toBe(false);
     expect(() => run(s, { type: 'UPDATE_SETTINGS', patch: { autoPick: { method: 'random', from: t, until: t } } })).toThrow();
+  });
+});
+
+describe('reserving a court mid-game', () => {
+  it('lets the game finish, then holds the court; a timed reservation starts its clock then', () => {
+    let s = clubNight(12);
+    s = pickNext(s, 'g1'); // on Court 1
+    const court = s.games.find((g) => g.id === 'g1')!.courtId!;
+    s = run(s, { type: 'RESERVE_COURT', courtId: court, label: 'Team practice', until: t + 40 * 60_000, players: [], at: t });
+    const g1 = () => s.games.find((g) => g.id === 'g1')!;
+    expect(g1().status).toBe('playing');
+    expect(g1().courtId).toBe(court);
+    const res = () => s.courts.find((c) => c.id === court)!.reservation!;
+    expect(res().afterGame).toBe('g1');
+    // Fill the other 5 courts and put one game in Next up.
+    for (let i = 2; i <= 3; i++) s = pickNext(s, `g${i}`);
+    const reservedAt = t;
+    t += 10 * 60_000;
+    s = run(s, { type: 'RECORD_RESULT', gameId: 'g1', winner: 'A', at: t });
+    // The court is not given to anyone else...
+    expect(s.games.some((g) => g.status === 'playing' && g.courtId === court)).toBe(false);
+    // ...and the 40 minutes start now, not when it was booked.
+    expect(res().afterGame).toBeUndefined();
+    expect(res().from).toBe(t);
+    expect(res().until).toBe(reservedAt + 40 * 60_000 + 10 * 60_000);
   });
 });

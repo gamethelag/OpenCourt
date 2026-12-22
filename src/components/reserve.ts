@@ -22,14 +22,21 @@ async function adminCheck(): Promise<boolean> {
 export async function reserveFlow(courtId: Id) {
   const court = getData().courts.find((c) => c.id === courtId);
   if (!court || !(await adminCheck())) return;
-  const label = await askText({ title: `Reserve ${court.name} for…`, initial: 'Team practice', confirmLabel: 'Next' });
+  const busy = getData().games.some((g) => g.status === 'playing' && g.courtId === courtId);
+  const label = await askText({
+    title: busy ? `Reserve ${court.name} after this game, for…` : `Reserve ${court.name} for…`,
+    initial: 'Team practice',
+    confirmLabel: 'Next',
+  });
   if (!label) return;
   // Reservations last until released, unless the club has asked to set a length.
   let length: string | undefined = '0';
   if (getData().settings.askReservationLength) {
     length = await askChoice({
       title: 'For how long?',
-      message: `${court.name} is taken out of the rotation. Any game on it moves to the front of Next up.`,
+      message: busy
+        ? `${court.name} is held once its game ends, and the time starts then.`
+        : `${court.name} is taken out of the rotation.`,
       options: [
         { value: '0', label: 'Until released' },
         ...[1, 2, 3, 4].map((n) => {

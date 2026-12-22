@@ -34,7 +34,7 @@ function CourtCard({ court, game, now, onResult }: { court: Court; game?: Game; 
     ));
 
   return (
-    <section className={`court ${game ? 'busy' : 'free'} ${court.enabled ? '' : 'closed'} ${court.reservation ? 'reserved' : ''}`} style={{ gridRow: court.row + 1, gridColumn: court.col + 1 }}>
+    <section className={`court ${game ? 'busy' : 'free'} ${court.enabled ? '' : 'closed'} ${court.reservation && !game ? 'reserved' : ''}`} style={{ gridRow: court.row + 1, gridColumn: court.col + 1 }}>
       <header className="court-head">
         <h3>{court.name}</h3>
         {tournament && (
@@ -42,7 +42,7 @@ function CourtCard({ court, game, now, onResult }: { court: Court; game?: Game; 
             {game ? matchLabel(tournament, game.id) : 'Tournament'}
           </span>
         )}
-        {court.reservation && (
+        {court.reservation && !game && (
           <>
             <button className="btn" onClick={() => editReservationPlayers(court.id)}>
               Edit players
@@ -52,8 +52,8 @@ function CourtCard({ court, game, now, onResult }: { court: Court; game?: Game; 
             </button>
           </>
         )}
-        {!game && !court.reservation && court.enabled && !tournament && (
-          <button className="btn btn-quiet" onClick={() => reserveFlow(court.id)}>
+        {!court.reservation && court.enabled && !tournament && (
+          <button className="btn btn-quiet" onClick={() => reserveFlow(court.id)} title={game ? 'Hold this court once this game ends' : undefined}>
             Reserve
           </button>
         )}
@@ -71,7 +71,7 @@ function CourtCard({ court, game, now, onResult }: { court: Court; game?: Game; 
       </header>
       <div className="court-surface">
         <CourtMarkings />
-        {court.reservation ? (
+        {court.reservation && !game ? (
           <div className="court-reserved">
             <strong>{court.reservation.label}</strong>
             <span>Not for regular play{court.reservation.until ? ` · until ${timeOfDay(court.reservation.until)}` : ''}</span>
@@ -102,6 +102,21 @@ function CourtCard({ court, game, now, onResult }: { court: Court; game?: Game; 
           <div className="court-players">
             <div className="court-side">{names(game.teamA)}</div>
             <div className="court-side">{names(game.teamB)}</div>
+          </div>
+        )}
+        {court.reservation && game && (
+          <div className="court-reserved-next">
+            <span>
+              <strong>Reserved next: {court.reservation.label}</strong>
+              {court.reservation.players.length > 0 && ` · ${court.reservation.players.length} players`}
+              {court.reservation.until ? ` · ${Math.round((court.reservation.until - court.reservation.from) / 60000)} min` : ''}
+            </span>
+            <button className="btn" onClick={() => editReservationPlayers(court.id)}>
+              Edit
+            </button>
+            <button className="btn" onClick={() => releaseFlow(court.id)}>
+              Cancel
+            </button>
           </div>
         )}
       </div>

@@ -53,6 +53,11 @@ export interface Reservation {
   from: number;
   /** When it ends by itself; undefined = until released. */
   until?: number;
+  /**
+   * Reserved while a game was on the court: that game finishes first, and the
+   * reservation (and its clock, if timed) starts when it ends.
+   */
+  afterGame?: Id;
   /** Players using the court (not necessarily all at once). They are out of the queue until it ends. */
   players: Id[];
 }

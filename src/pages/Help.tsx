@@ -99,7 +99,8 @@ const ORGANISERS: Topic[] = [
     example: 'The first team trains on Court 1 for an hour. Reserve it as “Team practice” with its six players. The court shows “Not for regular play” until it’s released.',
     shot: 'reserved',
     steps: [
-      'Tap “Reserve” on a free court, give it a label and choose the players.',
+      'Tap “Reserve” on a court, give it a label and choose the players.',
+      'If a game is on it, that game finishes first. The court is then held, not given to Next up or auto-pick, and any time limit starts then.',
       'Those players leave the queue. Anyone mid-game joins after their game.',
       'Tap “Release” when practice ends and they rejoin the queue.',
     ],

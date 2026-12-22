@@ -565,3 +565,7 @@ button:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
 .info-tip-pop { position: absolute; z-index: 50; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 380px; display: grid; gap: 0.45rem; padding: 0.9rem 1rem; background: var(--paper); color: var(--ink); border: 1px solid var(--line-2); border-radius: var(--radius); box-shadow: 0 8px 28px rgb(0 0 0 / 0.18); font-family: var(--text); font-size: 0.9rem; font-weight: 400; text-transform: none; letter-spacing: 0; line-height: 1.4; text-align: left; white-space: normal; }
 .info-tip-pop strong { font-family: var(--display); font-size: 1.15rem; }
 .info-tip-eg { background: var(--floor); border-left: 4px solid var(--red); padding: 0.45rem 0.6rem; border-radius: 0 6px 6px 0; }
+.court-reserved-next { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; background: repeating-linear-gradient(135deg, #1d2a23 0 10px, #26352d 10px 20px); color: #fff; font-size: 0.85rem; }
+.court-reserved-next > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.court-reserved-next strong { font-family: var(--display); font-size: 1rem; }
+.court-reserved-next .btn { min-height: 32px; padding: 0 0.6rem; font-size: 0.8rem; }

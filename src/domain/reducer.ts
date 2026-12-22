@@ -126,6 +126,15 @@ function trimEmptyLines(s: AppState) {
 
 /** Puts waiting games onto free, enabled courts, first come first served. */
 function fillCourts(s: AppState, at: number) {
+  // Reservations waiting on a game start once that game has left the court (a timed one's clock starts then too).
+  for (const c of s.courts) {
+    const r = c.reservation;
+    if (!r?.afterGame) continue;
+    if (s.games.some((g) => g.id === r.afterGame && g.status === 'playing' && g.courtId === c.id)) continue;
+    if (r.until !== undefined) r.until += at - r.from;
+    r.from = at;
+    delete r.afterGame;
+  }
   const busy = new Set(s.games.filter((g) => g.status === 'playing').map((g) => g.courtId));
   const tournament = tournamentCourtIds(s);
   const free = sortCourts(s.courts).filter((c) => c.enabled && !c.reservation && !tournament.has(c.id) && !busy.has(c.id));
@@ -556,10 +565,10 @@ function apply(s: AppState, a: Action): void {
       const c = s.courts.find((x) => x.id === a.courtId) ?? fail('Court not found.');
       if (a.until !== undefined && a.until <= a.at) fail('The reservation must end in the future.');
       if (c.reservation) releaseReservation(s, c, a.at);
-      c.reservation = { label: normaliseName(a.label) || 'Team practice', from: a.at, until: a.until, players: [] };
-      setReservationPlayers(s, c, a.players ?? [], a.at);
+      // A game already on the court keeps playing; the court is held for the reservation once it ends.
       const g = s.games.find((x) => x.status === 'playing' && x.courtId === c.id);
-      if (g) bumpToFrontOfWaiting(s, g);
+      c.reservation = { label: normaliseName(a.label) || 'Team practice', from: a.at, until: a.until, players: [], afterGame: g?.id };
+      setReservationPlayers(s, c, a.players ?? [], a.at);
       fillCourts(s, a.at);
       return;
     }
