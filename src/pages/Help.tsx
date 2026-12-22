@@ -90,6 +90,7 @@ const ORGANISERS: Topic[] = [
     steps: [
       'The night starts when the first player taps “Attending”.',
       'Use “Full screen” in the top bar for the hall display.',
+      'Someone left without signing out? Admin → Members → “Here tonight”, then “Send home” by their name.',
       'At the end, tap “Close club”: everyone is signed out and the night is saved.',
     ],
   },
