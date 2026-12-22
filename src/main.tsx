@@ -9,6 +9,7 @@ import '@fontsource/barlow/600.css';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
 import './index.css';
+import './phone.css';
 
 // Auto-pick makes games by itself while an admin has it switched on.
 startAutoPick();

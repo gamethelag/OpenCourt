@@ -126,7 +126,7 @@ function MemberRow({ member: m, here, onCourt, rating }: { member: Member; here:
         </div>
       </td>
       {rating !== undefined && (
-        <td>
+        <td className="rating-cell">
           <strong>{rating ? Math.round(rating.rating) : ratingOf(new Map(), m)}</strong>
           <span className="muted small">
             {' '}

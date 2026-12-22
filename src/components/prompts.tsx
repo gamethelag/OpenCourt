@@ -3,6 +3,7 @@
 //   if (await askConfirm({ title: 'End the night?' })) ...
 import { useState, type CSSProperties } from 'react';
 import { create } from 'zustand';
+import { useIsPhone } from '../hooks/hooks';
 import { Keyboard, NumberPad } from './Keyboard';
 import { Modal } from './Modal';
 
@@ -76,6 +77,7 @@ export function PromptHost() {
 }
 
 function PromptView({ prompt }: { prompt: Prompt }) {
+  const phone = useIsPhone(); // phones have their own keyboard
   const [value, setValue] = useState(prompt.kind === 'text' || prompt.kind === 'number' ? prompt.initial : '');
 
   const close = (result?: string | boolean | string[]) => {
@@ -141,10 +143,11 @@ function PromptView({ prompt }: { prompt: Prompt }) {
         placeholder={prompt.placeholder}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && value.trim() && close(value)}
-        inputMode="none"
+        inputMode={phone ? 'text' : 'none'}
+        autoCapitalize="words"
         autoFocus
       />
-      <Keyboard value={value} onChange={setValue} />
+      {!phone && <Keyboard value={value} onChange={setValue} />}
       <div className="row-end">
         <button className="btn btn-lg" onClick={() => close()}>Cancel</button>
         <button className="btn btn-lg btn-primary" disabled={!value.trim()} onClick={() => close(value)}>

@@ -13,7 +13,7 @@ const PLAYERS: Topic[] = [
     steps: [
       'Tap “I’m here” on the Courts page.',
       'Find your name (tap its first letter to jump to it) and tap “Attending”.',
-      'You join the back of the queue on the right.',
+      'You join the back of the queue. On a phone, tap Queue at the top of the Courts page to see it.',
     ],
     note: 'New here? Tap “I’m a guest”, type your name and choose a colour group.',
   },

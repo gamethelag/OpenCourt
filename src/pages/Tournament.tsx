@@ -335,7 +335,8 @@ function Bracket({ t, onResult }: { t: T; onResult: (matchId: string) => void })
     const lines = svg.current;
     if (!el || !lines) return;
     const draw = () => {
-      const origin = el.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      const origin = { left: box.left - el.scrollLeft, top: box.top - el.scrollTop };
       const card = (id?: string) => (id ? el.querySelector<HTMLElement>(`[data-match="${id}"]`) : null);
       let paths = '';
       for (const m of ko) {

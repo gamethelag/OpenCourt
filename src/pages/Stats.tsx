@@ -85,9 +85,9 @@ export function Stats() {
               {resultsOn && (
                 <>
                   <th>Won</th>
-                  <th>Lost</th>
+                  <th className="hide-phone">Lost</th>
                   <th>Win %</th>
-                  <th>Points +/−</th>
+                  <th className="hide-phone">Points +/−</th>
                 </>
               )}
             </tr>
@@ -107,9 +107,9 @@ export function Stats() {
                 {resultsOn && (
                   <>
                     <td>{s.won}</td>
-                    <td>{s.lost}</td>
+                    <td className="hide-phone">{s.lost}</td>
                     <td>{s.decided ? Math.round(s.winRate * 100) + '%' : '–'}</td>
-                    <td>{s.pointsFor - s.pointsAgainst > 0 ? '+' : ''}{s.pointsFor - s.pointsAgainst}</td>
+                    <td className="hide-phone">{s.pointsFor - s.pointsAgainst > 0 ? '+' : ''}{s.pointsFor - s.pointsAgainst}</td>
                   </>
                 )}
               </tr>

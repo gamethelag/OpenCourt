@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useStore } from '../store/store';
 
 /** The current time, refreshed every `ms` milliseconds (for "on court for 12 min"). */
@@ -9,6 +9,19 @@ export function useNow(ms = 15000): number {
     return () => clearInterval(t);
   }, [ms]);
   return now;
+}
+
+/** Phone-sized screens, upright or on their side. Same query as phone.css. */
+const PHONE_QUERY = '(max-width: 760px), (max-width: 960px) and (max-height: 500px)';
+export function useIsPhone(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const q = window.matchMedia(PHONE_QUERY);
+      q.addEventListener('change', onChange);
+      return () => q.removeEventListener('change', onChange);
+    },
+    () => window.matchMedia(PHONE_QUERY).matches,
+  );
 }
 
 export const useData = () => useStore((s) => s.data);

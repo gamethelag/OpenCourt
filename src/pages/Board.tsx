@@ -16,10 +16,21 @@ export function Board() {
   const [picking, setPicking] = useState(false);
   const [checkIn, setCheckIn] = useState<'arrive' | 'leave'>();
   const [resultFor, setResultFor] = useState<Game>();
-  const showCourts = useData().settings.showCourts;
+  const data = useData();
+  const showCourts = data.settings.showCourts;
+  // Phones only have room for one side at a time; phone.css hides the other.
+  const [view, setView] = useState<'courts' | 'queue'>(data.currentSessionId ? 'courts' : 'queue');
 
   return (
-    <div className="board">
+    <div className={`board show-${view}`}>
+      <div className="board-tabs">
+        <button className={view === 'courts' ? 'active' : ''} onClick={() => setView('courts')}>
+          Courts
+        </button>
+        <button className={view === 'queue' ? 'active' : ''} onClick={() => setView('queue')}>
+          Queue ({data.presence.queue.length})
+        </button>
+      </div>
       <div className="board-main">
         <div className="next-up-stack">
           <NextUpList />

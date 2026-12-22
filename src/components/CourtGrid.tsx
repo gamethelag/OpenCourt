@@ -12,11 +12,13 @@ export function CourtGrid({ onResult }: { onResult: (game: Game) => void }) {
   const data = useData();
   const now = useNow();
   const { courtRows, courtCols } = data.settings;
+  // In hall order, as phones list the courts one after another.
+  const courts = [...data.courts].sort((a, b) => a.row - b.row || a.col - b.col);
   const playing = new Map(data.games.filter((g) => g.status === 'playing').map((g) => [g.courtId, g]));
 
   return (
     <div className="court-grid" style={{ gridTemplateColumns: `repeat(${courtCols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${courtRows}, minmax(0, 1fr))` }}>
-      {data.courts.map((court) => (
+      {courts.map((court) => (
         <CourtCard key={court.id} court={court} game={playing.get(court.id)} now={now} onResult={onResult} />
       ))}
     </div>

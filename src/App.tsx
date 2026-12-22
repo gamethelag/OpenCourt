@@ -73,7 +73,7 @@ export default function App() {
           )}
           <span className="clock">{new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
           <button
-            className="btn btn-ghost"
+            className="btn btn-ghost hide-phone"
             onClick={() => (fullscreen ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
           >
             <Icon name={fullscreen ? 'shrink' : 'expand'} /> {fullscreen ? 'Exit full screen' : 'Full screen'}

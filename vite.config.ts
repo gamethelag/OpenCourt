@@ -22,7 +22,7 @@ export default defineConfig({
         theme_color: '#0c2a4a',
         background_color: '#ffffff',
         display: 'fullscreen',
-        orientation: 'landscape',
+        orientation: 'any',
         icons: [{ src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },
     }),

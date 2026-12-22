@@ -116,8 +116,8 @@ export function CourtsAdmin() {
         className={`layout-grid ${dragging ? 'is-dragging' : ''}`}
         style={{
           // The extra column and row are narrow strips, so the existing courts barely move when a drag starts.
-          gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))${showCols > cols ? ' 120px' : ''}`,
-          gridTemplateRows: `repeat(${rows}, minmax(150px, 1fr))${showRows > rows ? ' 100px' : ''}`,
+          gridTemplateColumns: `repeat(${cols}, minmax(var(--court-min, 0px), 1fr))${showCols > cols ? ' var(--extra-col, 120px)' : ''}`,
+          gridTemplateRows: `repeat(${rows}, minmax(var(--court-row, 150px), 1fr))${showRows > rows ? ' var(--extra-row, 100px)' : ''}`,
         }}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
